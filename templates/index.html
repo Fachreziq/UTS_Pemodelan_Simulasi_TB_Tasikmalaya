@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TB-SimTasik | Sistem Dinamik Penyebaran & Pengendalian Tuberkulosis</title>
+    <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5 & Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+    <style>
+        :root {
+            --bg-main: #f1f5f9;
+            --sidebar-bg: #0f172a;
+            --sidebar-border: #1e293b;
+            --card-bg: #ffffff;
+            --primary: #0284c7;
+            --primary-dark: #0369a1;
+            --accent-emerald: #10b981;
+            --accent-rose: #ef4444;
+            --accent-amber: #f59e0b;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+        }
+
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        .mono { font-family: 'JetBrains Mono', monospace; }
+
+        /* Layout Shell */
+        .app-wrapper {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar Control Panel */
+        .sidebar {
+            width: 330px;
+            background: var(--sidebar-bg);
+            color: #f8fafc;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--sidebar-border);
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 100;
+        }
+
+        .brand-box {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--sidebar-border);
+            background: linear-gradient(180deg, rgba(2,132,199,0.18) 0%, rgba(15,23,42,0) 100%);
+        }
+
+        .brand-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: #38bdf8;
+            background: rgba(56, 189, 248, 0.12);
+            padding: 4px 10px;
+            border-radius: 999px;
+            margin-bottom: 0.65rem;
+        }
+
+        .sidebar-section {
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid var(--sidebar-border);
+        }
+
+        .sidebar-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #94a3b8;
+            font-weight: 700;
+            margin-bottom: 1rem;
+        }
+
+        .form-select-dark {
+            background-color: #1e293b;
+            border: 1px solid #334155;
+            color: #f8fafc;
+            font-size: 0.88rem;
+            border-radius: 10px;
+            padding: 0.55rem 0.75rem;
+        }
+        .form-select-dark:focus {
+            background-color: #1e293b;
+            color: #fff;
+            border-color: #38bdf8;
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+        }
+
+        .slider-group { margin-bottom: 1.15rem; }
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.83rem;
+            margin-bottom: 0.35rem;
+            color: #cbd5e1;
+        }
+        .slider-pill {
+            background: #1e293b;
+            border: 1px solid #334155;
+            color: #38bdf8;
+            font-weight: 600;
+            font-size: 0.78rem;
+            padding: 2px 8px;
+            border-radius: 6px;
+        }
+
+        input[type="range"].custom-range {
+            width: 100%;
+            accent-color: #38bdf8;
+            cursor: pointer;
+        }
+
+        .preset-btn {
+            font-size: 0.76rem;
+            font-weight: 600;
+            border-radius: 8px;
+            padding: 0.42rem 0.6rem;
+            border: 1px solid #334155;
+            background: #1e293b;
+            color: #e2e8f0;
+            transition: all 0.2s;
+        }
+        .preset-btn:hover, .preset-btn.active {
+            background: #0284c7;
+            border-color: #0284c7;
+            color: #fff;
+        }
+
+        /* Main Content Area */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .topbar {
+            background: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 1rem 2rem;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+
+        .content-body {
+            padding: 1.75rem 2rem 3rem 2rem;
+        }
+
+        /* KPI Cards */
+        .kpi-card {
+            background: var(--card-bg);
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 1.25rem;
+            height: 100%;
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
+        }
+        .kpi-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.15rem;
+        }
+        .kpi-label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-top: 0.75rem;
+        }
+        .kpi-value {
+            font-size: 1.65rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            margin: 0.2rem 0;
+        }
+        .kpi-sub {
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
+
+        /* Panel Cards */
+        .panel-card {
+            background: var(--card-bg);
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 1.4rem;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+            gap: 1rem;
+        }
+        .panel-title {
+            font-size: 1rem;
+            font-weight: 700;
+            margin: 0;
+        }
+        .panel-subtitle {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin: 2px 0 0 0;
+        }
+
+        /* Nav Pills */
+        .nav-pills-custom .nav-link {
+            color: var(--text-muted);
+            font-weight: 600;
+            font-size: 0.86rem;
+            border-radius: 10px;
+            padding: 0.55rem 1rem;
+            border: 1px solid transparent;
+        }
+        .nav-pills-custom .nav-link.active {
+            background-color: #0f172a;
+            color: #ffffff;
+        }
+
+        /* SEITR Diagram Flow */
+        .seitr-flow {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            background: #f8fafc;
+            border: 1px dashed #cbd5e1;
+            border-radius: 12px;
+            padding: 1rem;
+        }
+        .stock-box {
+            flex: 1;
+            min-width: 115px;
+            background: #fff;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 0.65rem 0.75rem;
+            text-align: center;
+        }
+        .stock-box.highlight {
+            border-color: #10b981;
+            background: #ecfdf5;
+        }
+        .flow-arrow {
+            color: #64748b;
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        /* Table Styling */
+        .table-custom thead th {
+            background-color: #f8fafc;
+            color: #475569;
+            font-size: 0.76rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: 700;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 0.85rem 1rem;
+        }
+        .table-custom tbody td {
+            padding: 0.78rem 1rem;
+            font-size: 0.86rem;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        @media (max-width: 992px) {
+            .app-wrapper { flex-direction: column; }
+            .sidebar { width: 100%; height: auto; position: static; }
+            .content-body { padding: 1.25rem; }
+            .topbar { padding: 1rem 1.25rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-wrapper">
+    <!-- SIDEBAR KONTROL -->
+    <aside class="sidebar">
+        <div class="brand-box">
+            <div class="brand-badge"><i class="bi bi-activity"></i> SYSTEM DYNAMICS LAB</div>
+            <h5 class="fw-bold mb-1 text-white">TB-SimTasik <span class="text-info">SEITR</span></h5>
+            <p class="small text-secondary mb-0">Pemodelan & Simulasi Pengendalian Tuberkulosis Kota Tasikmalaya</p>
+        </div>
+
+        <div class="sidebar-section">
+            <div class="sidebar-title"><i class="bi bi-geo-alt me-1"></i> Cakupan Wilayah</div>
+            <label for="kecamatan" class="form-label small text-light">Pilih Kecamatan / Puskesmas</label>
+            <select id="kecamatan" class="form-select form-select-dark">
+                {% for kec in kecamatan_list %}
+                <option value="{{ kec }}" {% if kec == init_data.selected_kec %}selected{% endif %}>{{ kec }}</option>
+                {% endfor %}
+            </select>
+            <div class="d-flex justify-content-between mt-2 small text-secondary">
+                <span>Populasi (N): <strong class="text-light mono" id="infoPop">{{ "{:,}".format(init_data.n_pop) }}</strong></span>
+                <span>Faskes: <strong class="text-light mono" id="infoFaskes">{{ init_data.puskesmas_count }}</strong></span>
+            </div>
+        </div>
+
+        <div class="sidebar-section">
+            <div class="sidebar-title"><i class="bi bi-sliders me-1"></i> Skenario Intervensi</div>
+
+            <div class="slider-group">
+                <div class="slider-header">
+                    <span>Horizon Simulasi</span>
+                    <span class="slider-pill mono"><span id="lblHorizon">{{ init_data.proj_horizon }}</span> Thn</span>
+                </div>
+                <input type="range" id="horizon" class="custom-range" min="6" max="15" value="{{ init_data.proj_horizon }}">
+            </div>
+
+            <div class="slider-group">
+                <div class="slider-header">
+                    <span>Pengobatan Lengkap (γ)</span>
+                    <span class="slider-pill mono" id="lblGamma">+{{ init_data.gamma_pct }}%</span>
+                </div>
+                <input type="range" id="gamma_pct" class="custom-range" min="-40" max="50" step="5" value="{{ init_data.gamma_pct }}">
+            </div>
+
+            <div class="slider-group">
+                <div class="slider-header">
+                    <span>Deteksi Kasus Aktif (δ)</span>
+                    <span class="slider-pill mono" id="lblDelta">+{{ init_data.delta_pct }}%</span>
+                </div>
+                <input type="range" id="delta_pct" class="custom-range" min="-30" max="50" step="5" value="{{ init_data.delta_pct }}">
+            </div>
+
+            <div class="slider-group mb-2">
+                <div class="slider-header">
+                    <span>Laju Penularan (β)</span>
+                    <span class="slider-pill mono" id="lblBeta">{{ init_data.beta_pct }}%</span>
+                </div>
+                <input type="range" id="beta_pct" class="custom-range" min="-40" max="40" step="5" value="{{ init_data.beta_pct }}">
+            </div>
+
+            <div class="mt-3">
+                <div class="small text-secondary mb-2">Preset Kebijakan Cepat:</div>
+                <div class="d-grid gap-2">
+                    <button type="button" class="preset-btn text-start" onclick="applyPreset(0, 0, 0, this)">
+                        <i class="bi bi-dash-circle me-1 text-info"></i> Skenario 1: Baseline (0%, 0%, 0%)
+                    </button>
+                    <button type="button" class="preset-btn active text-start" onclick="applyPreset(20, 15, 0, this)">
+                        <i class="bi bi-shield-check me-1 text-success"></i> Skenario 2: Penguatan PMO (+20% γ, +15% δ)
+                    </button>
+                    <button type="button" class="preset-btn text-start" onclick="applyPreset(-20, -10, 10, this)">
+                        <i class="bi bi-exclamation-triangle me-1 text-danger"></i> Skenario 3: Drop-out Tinggi (-20% γ)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar-section border-0 mt-auto">
+            <div class="p-3 rounded-3" style="background: rgba(30,41,59,0.7); border: 1px solid #334155;">
+                <div class="small fw-semibold text-info mb-1"><i class="bi bi-database-check me-1"></i> Sumber Dataset Resmi</div>
+                <div class="small text-secondary" style="font-size: 0.75rem; line-height: 1.45;">
+                    Dinas Kesehatan Kota Tasikmalaya (2020–2025). Open Data Jawa Barat.
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- KONTEN UTAMA -->
+    <main class="main-content">
+        <!-- TOPBAR -->
+        <header class="topbar">
+            <div>
+                <h5 class="fw-bold mb-0">Dashboard Simulasi Sistem Dinamik Tuberkulosis</h5>
+                <small class="text-muted">Analisis Kebijakan Pengobatan Lengkap Menggunakan Model Kompartemen SEITR</small>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span id="statusBadge" class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 rounded-pill">
+                    <i class="bi bi-check-circle-fill me-1"></i> Model Terkalibrasi
+                </span>
+                <a id="btnExportCsv" href="/export_csv" class="btn btn-outline-dark btn-sm fw-semibold px-3 py-2 rounded-3">
+                    <i class="bi bi-download me-1"></i> Unduh CSV
+                </a>
+            </div>
+        </header>
+
+        <div class="content-body">
+            <!-- ROW KPI CARDS -->
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6 col-xl-3">
+                    <div class="kpi-card">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div class="kpi-icon bg-primary-subtle text-primary"><i class="bi bi-bullseye"></i></div>
+                            <span class="badge bg-light text-dark border mono">RK45 ODE</span>
+                        </div>
+                        <div class="kpi-label">Akurasi Kalibrasi (MAPE)</div>
+                        <div class="kpi-value text-primary mono" id="kpiMape">{{ init_data.mape_val }}%</div>
+                        <div class="kpi-sub text-muted" id="kpiRmse">RMSE: {{ init_data.rmse_val }} orang/tahun</div>
+                    </div>
+                </div>
+
+                <div class="col-sm-6 col-xl-3">
+                    <div class="kpi-card">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div class="kpi-icon bg-info-subtle text-info"><i class="bi bi-clipboard2-pulse"></i></div>
+                            <span class="badge bg-light text-dark border mono">2020–2025</span>
+                        </div>
+                        <div class="kpi-label">Pengobatan Lengkap Aktual (2025)</div>
+                        <div class="kpi-value mono" id="kpiObs2025">{{ "{:,}".format(init_data.obs_2025) }}</div>
+                        <div class="kpi-sub text-muted" id="kpiTotalHist">Kumulatif 6 Thn: {{ "{:,}".format(init_data.total_hist) }} orang</div>
+                    </div>
+                </div>
+
+                <div class="col-sm-6 col-xl-3">
+                    <div class="kpi-card">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div class="kpi-icon bg-success-subtle text-success"><i class="bi bi-graph-up-arrow"></i></div>
+                            <span class="badge bg-success-subtle text-success mono" id="badgeEndYear1">Thn {{ init_data.end_year }}</span>
+                        </div>
+                        <div class="kpi-label">Proyeksi Pengobatan Lengkap</div>
+                        <div class="kpi-value text-success mono" id="kpiEndR">{{ "{:,}".format(init_data.end_r_scen) }}</div>
+                        <div class="kpi-sub text-success" id="kpiDiffR">{{ "{:+,}".format(init_data.diff_r) }} orang vs Baseline</div>
+                    </div>
+                </div>
+
+                <div class="col-sm-6 col-xl-3">
+                    <div class="kpi-card">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div class="kpi-icon bg-danger-subtle text-danger"><i class="bi bi-virus"></i></div>
+                            <span class="badge bg-danger-subtle text-danger mono" id="badgeEndYear2">Thn {{ init_data.end_year }}</span>
+                        </div>
+                        <div class="kpi-label">Estimasi Kasus Aktif I(t)</div>
+                        <div class="kpi-value text-danger mono" id="kpiEndI">{{ "{:,}".format(init_data.end_i_scen) }}</div>
+                        <div class="kpi-sub text-muted" id="kpiDiffI">{{ "{:+,}".format(init_data.diff_i) }} orang vs Baseline</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- NAVIGATION TABS -->
+            <ul class="nav nav-pills nav-pills-custom mb-4 gap-2" id="dashboardTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="tab-sim-btn" data-bs-toggle="pill" data-bs-target="#tab-sim" type="button">
+                        <i class="bi bi-activity me-1"></i> Simulasi & Proyeksi Kebijakan
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="tab-eda-btn" data-bs-toggle="pill" data-bs-target="#tab-eda" type="button">
+                        <i class="bi bi-bar-chart-line me-1"></i> Analisis Historis & Spasial
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="tab-model-btn" data-bs-toggle="pill" data-bs-target="#tab-model" type="button">
+                        <i class="bi bi-diagram-3 me-1"></i> Struktur Model SEITR & Parameter
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="tab-table-btn" data-bs-toggle="pill" data-bs-target="#tab-table" type="button">
+                        <i class="bi bi-table me-1"></i> Tabel Proyeksi Numerik
+                    </button>
+                </li>
+            </ul>
+
+            <div class="tab-content">
+                <!-- TAB 1: SIMULASI & PROYEKSI -->
+                <div class="tab-pane fade show active" id="tab-sim">
+                    <div class="row g-4">
+                        <div class="col-lg-6">
+                            <div class="panel-card h-100">
+                                <div class="panel-header">
+                                    <div>
+                                        <h6 class="panel-title">Dinamika Pengobatan Lengkap per Tahun</h6>
+                                        <p class="panel-subtitle">Perbandingan Data Aktual, Skenario Baseline, dan Skenario Intervensi</p>
+                                    </div>
+                                    <span class="badge bg-success-subtle text-success">Aliran γ·T(t)</span>
+                                </div>
+                                <div style="height: 320px;">
+                                    <canvas id="chartComplete"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-6">
+                            <div class="panel-card h-100">
+                                <div class="panel-header">
+                                    <div>
+                                        <h6 class="panel-title">Dinamika Populasi Terinfeksi Aktif I(t)</h6>
+                                        <p class="panel-subtitle">Dampak keberhasilan pengobatan lengkap terhadap penekanan sumber penularan</p>
+                                    </div>
+                                    <span class="badge bg-danger-subtle text-danger">Kompartemen I(t)</span>
+                                </div>
+                                <div style="height: 320px;">
+                                    <canvas id="chartActive"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <div class="panel-card">
+                                <div class="panel-header">
+                                    <div>
+                                        <h6 class="panel-title">Dinamika Kompartemen Laten E(t) & Dalam Terapi T(t) pada Skenario Intervensi</h6>
+                                        <p class="panel-subtitle">Perubahan stok populasi terpapar laten dan pasien aktif yang sedang menjalani regimen OAT</p>
+                                    </div>
+                                </div>
+                                <div style="height: 260px;">
+                                    <canvas id="chartCompartments"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: EKSPLORASI HISTORIS -->
+                <div class="tab-pane fade" id="tab-eda">
+                    <div class="row g-4">
+                        <div class="col-lg-6">
+                            <div class="panel-card h-100">
+                                <div class="panel-header">
+                                    <div>
+                                        <h6 class="panel-title">Pengobatan Lengkap Berdasarkan Jenis Kelamin</h6>
+                                        <p class="panel-subtitle">Distribusi pasien laki-laki vs perempuan (2020–2025)</p>
+                                    </div>
+                                </div>
+                                <div style="height: 330px;">
+                                    <canvas id="chartGender"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg-6">
+                            <div class="panel-card h-100">
+                                <div class="panel-header">
+                                    <div>
+                                        <h6 class="panel-title">Sebaran Kumulatif per Kecamatan di Kota Tasikmalaya</h6>
+                                        <p class="panel-subtitle">Total pasien pengobatan lengkap di 10 kecamatan (2020–2025)</p>
+                                    </div>
+                                </div>
+                                <div style="height: 330px;">
+                                    <canvas id="chartKecamatan"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 3: STRUKTUR MODEL SEITR -->
+                <div class="tab-pane fade" id="tab-model">
+                    <div class="panel-card mb-4">
+                        <h6 class="panel-title mb-1">Diagram Stock &amp; Flow Model Sistem Dinamik SEITR</h6>
+                        <p class="panel-subtitle mb-3">Aliran populasi antar kompartemen berdasarkan persamaan diferensial biasa (ODE)</p>
+
+                        <div class="seitr-flow mb-3">
+                            <div class="stock-box">
+                                <div class="fw-bold text-primary">S(t)</div>
+                                <div class="small fw-semibold">Susceptible</div>
+                                <div class="text-muted" style="font-size:0.72rem;">Populasi Rentan</div>
+                            </div>
+                            <div class="flow-arrow">→<br><span class="mono text-primary">β·S·I/N</span></div>
+                            <div class="stock-box">
+                                <div class="fw-bold text-warning">E(t)</div>
+                                <div class="small fw-semibold">Exposed</div>
+                                <div class="text-muted" style="font-size:0.72rem;">Infeksi Laten</div>
+                            </div>
+                            <div class="flow-arrow">→<br><span class="mono text-warning">α·E</span></div>
+                            <div class="stock-box">
+                                <div class="fw-bold text-danger">I(t)</div>
+                                <div class="small fw-semibold">Infected</div>
+                                <div class="text-muted" style="font-size:0.72rem;">TB Aktif Menular</div>
+                            </div>
+                            <div class="flow-arrow">→<br><span class="mono text-danger">δ(t)·I</span></div>
+                            <div class="stock-box">
+                                <div class="fw-bold text-info">T(t)</div>
+                                <div class="small fw-semibold">Treatment</div>
+                                <div class="text-muted" style="font-size:0.72rem;">Terapi OAT</div>
+                            </div>
+                            <div class="flow-arrow">→<br><span class="mono text-success">γ(t)·T</span></div>
+                            <div class="stock-box highlight">
+                                <div class="fw-bold text-success">R(t)</div>
+                                <div class="small fw-semibold">Complete</div>
+                                <div class="text-muted" style="font-size:0.72rem;">Pengobatan Lengkap</div>
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mt-2">
+                            <div class="col-md-6">
+                                <div class="p-3 bg-light rounded-3 border">
+                                    <div class="fw-bold small mb-2">Sistem Persamaan Diferensial:</div>
+                                    <div class="mono small" style="line-height: 1.8;">
+                                        dS/dt = μN − (β·S·I)/N − μS<br>
+                                        dE/dt = (β·S·I)/N − (α + μ)E<br>
+                                        dI/dt = αE − (δ(t) + μ)I<br>
+                                        dT/dt = δ(t)I − (γ(t) + μ)T<br>
+                                        dR_cum/dt = γ(t)T
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-custom mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th>Simbol</th>
+                                                <th>Parameter</th>
+                                                <th>Nilai Kalibrasi</th>
+                                                <th>Satuan</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="paramTableBody">
+                                            {% for p in init_data.params_info %}
+                                            <tr>
+                                                <td class="fw-bold mono text-primary">{{ p.symbol }}</td>
+                                                <td>{{ p.name }}</td>
+                                                <td class="mono fw-semibold">{{ p.value }}</td>
+                                                <td class="text-muted">{{ p.unit }}</td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 4: TABEL NUMERIK -->
+                <div class="tab-pane fade" id="tab-table">
+                    <div class="panel-card">
+                        <div class="panel-header">
+                            <div>
+                                <h6 class="panel-title">Tabel Hasil Simulasi Numerik Tahunan</h6>
+                                <p class="panel-subtitle">Rincian keluaran model SEITR untuk setiap tahun proyeksi</p>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover table-custom align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Tahun</th>
+                                        <th>Aktual (Dinkes)</th>
+                                        <th>Lengkap (Baseline)</th>
+                                        <th>Lengkap (Intervensi)</th>
+                                        <th>Kasus Aktif I(t) Baseline</th>
+                                        <th>Kasus Aktif I(t) Intervensi</th>
+                                        <th>Dalam Terapi T(t)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="simTableBody">
+                                    {% for row in init_data.table_rows %}
+                                    <tr>
+                                        <td class="fw-bold mono">{{ row.tahun }}</td>
+                                        <td class="mono">{{ "{:,}".format(row.aktual) if row.aktual is not none else "—" }}</td>
+                                        <td class="mono text-secondary">{{ "{:,}".format(row.r_base) }}</td>
+                                        <td class="mono fw-bold text-success">{{ "{:,}".format(row.r_scen) }}</td>
+                                        <td class="mono text-secondary">{{ "{:,}".format(row.i_base) }}</td>
+                                        <td class="mono fw-bold text-danger">{{ "{:,}".format(row.i_scen) }}</td>
+                                        <td class="mono text-primary">{{ "{:,}".format(row.t_scen) }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    const initData = {{ init_data | tojson }};
+    let chartComplete, chartActive, chartCompartments, chartGender, chartKecamatan;
+
+    const fmtNum = (n) => n === null || n === undefined ? '—' : Number(n).toLocaleString('en-US');
+    const fmtSign = (n) => (n >= 0 ? '+' : '') + Number(n).toLocaleString('en-US');
+
+    function initCharts(d) {
+        Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
+        Chart.defaults.color = '#475569';
+
+        // 1. Chart Pengobatan Lengkap
+        chartComplete = new Chart(document.getElementById('chartComplete'), {
+            type: 'line',
+            data: {
+                labels: d.proj_years,
+                datasets: [
+                    {
+                        label: 'Data Aktual (2020–2025)',
+                        data: d.obs_padded,
+                        borderColor: '#0f172a',
+                        backgroundColor: '#0f172a',
+                        pointRadius: 5,
+                        borderWidth: 2.5,
+                        tension: 0.2
+                    },
+                    {
+                        label: 'Skenario Baseline',
+                        data: d.r_base,
+                        borderColor: '#0284c7',
+                        borderDash: [6, 5],
+                        pointRadius: 3,
+                        borderWidth: 2,
+                        tension: 0.3
+                    },
+                    {
+                        label: 'Skenario Intervensi',
+                        data: d.r_scen,
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                        fill: true,
+                        pointRadius: 4,
+                        borderWidth: 2.8,
+                        tension: 0.3
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: { legend: { position: 'bottom' } },
+                scales: { y: { beginAtZero: true, grid: { color: '#f1f5f9' } }, x: { grid: { display: false } } }
+            }
+        });
+
+        // 2. Chart Kasus Aktif I(t)
+        chartActive = new Chart(document.getElementById('chartActive'), {
+            type: 'line',
+            data: {
+                labels: d.proj_years,
+                datasets: [
+                    {
+                        label: 'Kasus Aktif - Baseline',
+                        data: d.i_base,
+                        borderColor: '#64748b',
+                        borderDash: [6, 5],
+                        pointRadius: 3,
+                        borderWidth: 2,
+                        tension: 0.3
+                    },
+                    {
+                        label: 'Kasus Aktif - Intervensi',
+                        data: d.i_scen,
+                        borderColor: '#ef4444',
+                        backgroundColor: 'rgba(239, 68, 68, 0.10)',
+                        fill: true,
+                        pointRadius: 4,
+                        borderWidth: 2.8,
+                        tension: 0.3
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: { legend: { position: 'bottom' } },
+                scales: { y: { beginAtZero: true, grid: { color: '#f1f5f9' } }, x: { grid: { display: false } } }
+            }
+        });
+
+        // 3. Chart E(t) & T(t)
+        chartCompartments = new Chart(document.getElementById('chartCompartments'), {
+            type: 'line',
+            data: {
+                labels: d.proj_years,
+                datasets: [
+                    {
+                        label: 'Infeksi Laten E(t)',
+                        data: d.e_scen,
+                        borderColor: '#f59e0b',
+                        backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                        fill: true,
+                        tension: 0.3
+                    },
+                    {
+                        label: 'Pasien Dalam Terapi OAT T(t)',
+                        data: d.t_scen,
+                        borderColor: '#0284c7',
+                        backgroundColor: 'rgba(2, 132, 199, 0.1)',
+                        fill: true,
+                        tension: 0.3
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: { legend: { position: 'bottom' } },
+                scales: { y: { beginAtZero: true, grid: { color: '#f1f5f9' } }, x: { grid: { display: false } } }
+            }
+        });
+
+        // 4. Chart Gender
+        chartGender = new Chart(document.getElementById('chartGender'), {
+            type: 'bar',
+            data: {
+                labels: d.years_hist,
+                datasets: [
+                    { label: 'Laki-laki', data: d.laki_vals, backgroundColor: '#0284c7', borderRadius: 6 },
+                    { label: 'Perempuan', data: d.perempuan_vals, backgroundColor: '#10b981', borderRadius: 6 }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom' } },
+                scales: { y: { beginAtZero: true, grid: { color: '#f1f5f9' } }, x: { grid: { display: false } } }
+            }
+        });
+
+        // 5. Chart Kecamatan
+        chartKecamatan = new Chart(document.getElementById('chartKecamatan'), {
+            type: 'bar',
+            data: {
+                labels: d.kec_labels,
+                datasets: [{
+                    label: 'Total Pengobatan Lengkap (2020–2025)',
+                    data: d.kec_values,
+                    backgroundColor: '#0f172a',
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { x: { beginAtZero: true, grid: { color: '#f1f5f9' } }, y: { grid: { display: false } } }
+            }
+        });
+    }
+
+    let debounceTimer;
+    function triggerSimulation() {
+        clearTimeout(debounceTimer);
+        const badge = document.getElementById('statusBadge');
+        badge.className = 'badge bg-warning-subtle text-warning border border-warning-subtle px-3 py-2 rounded-pill';
+        badge.innerHTML = '<i class="bi bi-arrow-repeat me-1"></i> Menghitung ODE...';
+
+        debounceTimer = setTimeout(async () => {
+            const payload = {
+                kecamatan: document.getElementById('kecamatan').value,
+                horizon: Number(document.getElementById('horizon').value),
+                gamma_pct: Number(document.getElementById('gamma_pct').value),
+                delta_pct: Number(document.getElementById('delta_pct').value),
+                beta_pct: Number(document.getElementById('beta_pct').value)
+            };
+
+            // Update Export CSV Link
+            const params = new URLSearchParams(payload).toString();
+            document.getElementById('btnExportCsv').href = '/export_csv?' + params;
+
+            const resp = await fetch('/api/simulate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const d = await resp.json();
+            updateUI(d);
+
+            badge.className = 'badge bg-success-subtle text-success border border-success-subtle px-3 py-2 rounded-pill';
+            badge.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> Simulasi Terkini';
+        }, 180);
+    }
+
+    function updateUI(d) {
+        document.getElementById('infoPop').innerText = fmtNum(d.n_pop);
+        document.getElementById('infoFaskes').innerText = d.puskesmas_count;
+        document.getElementById('kpiMape').innerText = d.mape_val + '%';
+        document.getElementById('kpiRmse').innerText = `RMSE: ${d.rmse_val} orang/tahun`;
+        document.getElementById('kpiObs2025').innerText = fmtNum(d.obs_2025);
+        document.getElementById('kpiTotalHist').innerText = `Kumulatif 6 Thn: ${fmtNum(d.total_hist)} orang`;
+        document.getElementById('badgeEndYear1').innerText = 'Thn ' + d.end_year;
+        document.getElementById('badgeEndYear2').innerText = 'Thn ' + d.end_year;
+        document.getElementById('kpiEndR').innerText = fmtNum(d.end_r_scen);
+        document.getElementById('kpiDiffR').innerText = `${fmtSign(d.diff_r)} orang vs Baseline`;
+        document.getElementById('kpiEndI').innerText = fmtNum(d.end_i_scen);
+        document.getElementById('kpiDiffI').innerText = `${fmtSign(d.diff_i)} orang vs Baseline`;
+
+        // Update Charts
+        chartComplete.data.labels = d.proj_years;
+        chartComplete.data.datasets[0].data = d.obs_padded;
+        chartComplete.data.datasets[1].data = d.r_base;
+        chartComplete.data.datasets[2].data = d.r_scen;
+        chartComplete.update();
+
+        chartActive.data.labels = d.proj_years;
+        chartActive.data.datasets[0].data = d.i_base;
+        chartActive.data.datasets[1].data = d.i_scen;
+        chartActive.update();
+
+        chartCompartments.data.labels = d.proj_years;
+        chartCompartments.data.datasets[0].data = d.e_scen;
+        chartCompartments.data.datasets[1].data = d.t_scen;
+        chartCompartments.update();
+
+        chartGender.data.datasets[0].data = d.laki_vals;
+        chartGender.data.datasets[1].data = d.perempuan_vals;
+        chartGender.update();
+
+        // Update Table
+        const tbody = document.getElementById('simTableBody');
+        tbody.innerHTML = d.table_rows.map(r => `
+            <tr>
+                <td class="fw-bold mono">${r.tahun}</td>
+                <td class="mono">${fmtNum(r.aktual)}</td>
+                <td class="mono text-secondary">${fmtNum(r.r_base)}</td>
+                <td class="mono fw-bold text-success">${fmtNum(r.r_scen)}</td>
+                <td class="mono text-secondary">${fmtNum(r.i_base)}</td>
+                <td class="mono fw-bold text-danger">${fmtNum(r.i_scen)}</td>
+                <td class="mono text-primary">${fmtNum(r.t_scen)}</td>
+            </tr>
+        `).join('');
+
+        // Update Parameter Table
+        const pbody = document.getElementById('paramTableBody');
+        pbody.innerHTML = d.params_info.map(p => `
+            <tr>
+                <td class="fw-bold mono text-primary">${p.symbol}</td>
+                <td>${p.name}</td>
+                <td class="mono fw-semibold">${p.value}</td>
+                <td class="text-muted">${p.unit}</td>
+            </tr>
+        `).join('');
+    }
+
+    function applyPreset(g, d, b, btn) {
+        document.querySelectorAll('.preset-btn').forEach(el => el.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+        document.getElementById('gamma_pct').value = g;
+        document.getElementById('delta_pct').value = d;
+        document.getElementById('beta_pct').value = b;
+        syncSliderLabels();
+        triggerSimulation();
+    }
+
+    function syncSliderLabels() {
+        const h = document.getElementById('horizon').value;
+        const g = Number(document.getElementById('gamma_pct').value);
+        const d = Number(document.getElementById('delta_pct').value);
+        const b = Number(document.getElementById('beta_pct').value);
+        document.getElementById('lblHorizon').innerText = h;
+        document.getElementById('lblGamma').innerText = (g > 0 ? '+' : '') + g + '%';
+        document.getElementById('lblDelta').innerText = (d > 0 ? '+' : '') + d + '%';
+        document.getElementById('lblBeta').innerText = (b > 0 ? '+' : '') + b + '%';
+    }
+
+    ['horizon', 'gamma_pct', 'delta_pct', 'beta_pct'].forEach(id => {
+        document.getElementById(id).addEventListener('input', () => {
+            document.querySelectorAll('.preset-btn').forEach(el => el.classList.remove('active'));
+            syncSliderLabels();
+            triggerSimulation();
+        });
+    });
+
+    document.getElementById('kecamatan').addEventListener('change', triggerSimulation);
+
+    document.addEventListener('DOMContentLoaded', () => {
+        initCharts(initData);
+        const initParams = new URLSearchParams({
+            kecamatan: initData.selected_kec,
+            horizon: initData.proj_horizon,
+            gamma_pct: initData.gamma_pct,
+            delta_pct: initData.delta_pct,
+            beta_pct: initData.beta_pct
+        }).toString();
+        document.getElementById('btnExportCsv').href = '/export_csv?' + initParams;
+    });
+</script>
+</body>
+</html>
