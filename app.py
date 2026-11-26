@@ -218,4 +218,11 @@ def export_csv():
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    port = int(os.environ.get("PORT", 5000))
+    is_cloud = bool(
+        os.environ.get("STREAMLIT_SERVER_HEADLESS")
+        or os.environ.get("RAILWAY_ENVIRONMENT")
+        or os.environ.get("RENDER")
+        or os.environ.get("HOME") == "/home/adminuser"
+    )
+    app.run(host="0.0.0.0", port=port, debug=False, use_reloader=not is_cloud)
